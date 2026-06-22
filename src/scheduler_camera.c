@@ -1032,3 +1032,76 @@ int clear_camera()
 }
 
 /*****************************************************/
+/* KWL ADDED 20260601 NEW FUNCTION FOR CALLING ERASE */
+
+int erase_camera()
+{
+    char reply[MAXBUFSIZE];
+    char command_string[STR_BUF_LEN];
+    double timeout = CAMERA_TIMEOUT_SEC;
+
+    if(verbose){
+        fprintf(stderr,"erase_camera: start camera erase procedure (timeout=%7.3f sec)\n",timeout);
+        fflush(stderr);
+    } 
+    snprintf(command_string, sizeof(command_string), "%s", ERASE_COMMAND);
+
+    command_id++;
+    if(do_camera_command(command_string,reply,timeout,command_id,host_name)!=0){
+        if(verbose){
+            fprintf(stderr,"erase_camera: error executing camera erase procedure\n");
+            fflush(stderr);
+        }
+        return(-1);
+    }
+    else {
+        if(verbose){
+            fprintf(stderr, "erase_camera: camera erase procedure done\n");
+            fflush(stderr);
+        }
+        return(0);
+    }
+}
+
+/*****************************************************/
+/* KWL ADDED 20260601 NEW FUNCTION FOR CALLING FLUSH */
+
+int flush_camera(bool fast, int flushcount)
+{
+    char reply[MAXBUFSIZE];
+    char command_string[STR_BUF_LEN];
+    double timeout = CAMERA_TIMEOUT_SEC;
+    
+    char binning_string[8];
+    if(fast)
+        strcpy(binning_string,"True");
+    else
+        strcpy(binning_string,"False");
+
+    if(verbose){
+        fprintf(stderr, "flush_camera: flushing camera with fast=%s flushcount=%d (timeout=%7.3f sec)\n", binning_string, flushcount, timeout);
+        fflush(stderr);
+    }
+
+    sprintf(command_string,"%s %s %d",FLUSH_COMMAND,binning_string,flushcount);
+
+    command_id++;
+    if(do_camera_command(command_string,reply,timeout,command_id,host_name)!=0){
+        if(verbose){
+            fprintf(stderr,"flush_camera: error executing camera flush\n");
+            fflush(stderr);
+        }
+        return(-1);
+    }
+    else {
+        if(verbose){
+            fprintf(stderr,"flush_camera: done executing camera flush\n");
+            fflush(stderr);
+        }
+        return(0);
+    } 
+
+}
+
+/*****************************************************/
+

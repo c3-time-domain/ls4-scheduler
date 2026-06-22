@@ -470,6 +470,8 @@ int imprint_fits_header(Fits_Header *header);
 double wait_exp_done(double expt, bool skip_status_check);
 int init_camera();
 int clear_camera();
+int erase_camera(); /* KWL ADDED */
+int flush_camera(bool fast, int flushcount); /* KWL ADDED */
 int update_camera_status(Camera_Status *cam_status);
 void *do_camera_command_thread(void *args);
 int do_status_command(char *command, char *reply, int timeout_sec,int id, char *host);

@@ -2071,6 +2071,24 @@ fprintf(stderr,"HA = %10.6f,  expt = %10.6f,  LONG_EXPTIME = %10.6f\n",
 
     dt1=clock_difference(ut_prev,ut);
 
+    // KWL 20260529 FULL CLEAR BEFORE EVERY EXPOSURE (WORKING)
+    // FULL CLEAR NEARLY DOUBLES INTER-EXPOSURE OVERHEAD TIME
+    
+    for(n_clears=0;n_clears<NUM_CAMERA_CLEARS;n_clears++){
+        if(verbose){
+            fprintf(stderr,"observe_next_field: clear %d ...\n",n_clears);
+            fflush(stderr);
+        }
+        if(clear_camera()!=0){
+            fprintf(stderr,"could not clear camera\n");
+            return(-1);
+        }
+    }
+    
+    fprintf(stderr,"observe_next_field: the next message about skipping clears is fake news\n");
+
+    // END OF KWL EDITS
+    
     // DEBUG
     fprintf(stderr,"observe_next_field: skipping clears\n");
     if(ut_prev<0.0||dt1>CLEAR_INTERVAL){
@@ -2427,7 +2445,7 @@ int get_next_field(Field *sequence, int num_fields, int i_prev,
     char field_status[256];
 
     if(verbose){
-        fprintf(stderr,"get_next_field: updating field status (sequential mode)\n");
+        fprintf(stderr,"get_next_field: updating field status (sequential mode) , i_prev=%d\n", i_prev);
     }
 
     /* Update status of all fields first */
@@ -2436,7 +2454,9 @@ int get_next_field(Field *sequence, int num_fields, int i_prev,
         update_field_status(f, jd, bad_weather);
         if(verbose1){
             get_field_status_string(f, field_status);
-            fprintf(stderr,"field %d status %s\n", i, field_status);
+            /* fprintf(stderr,"field %d status %s\n", i, field_status); */
+            fprintf(stderr,"field %d status %s (code=%d, n_done=%d/%d, doable=%d)\n",
+                i, field_status, f->status, f->n_done, f->n_required, f->doable);
         }
     }
 
@@ -2915,20 +2935,23 @@ int shorten_interval(Field *f)
 
 */
 
+/* EDITED BY KWL 20260516 REMOVED -1 AFTER ..._STATUS codes
+because they appeared to conflict with the definitions in scheduler.h */
+
 int  get_field_status_string(Field *f, char *string)
 {
     switch (f->status){
 
-    case TOO_LATE_STATUS -1:
+    case TOO_LATE_STATUS:
       sprintf(string,"Too late");
       break;
-    case NOT_DOABLE_STATUS -1:
+    case NOT_DOABLE_STATUS:
       sprintf(string,"Not doable");
       break;
-    case READY_STATUS -1:
+    case READY_STATUS:
       sprintf(string,"Ready");
       break;
-    case DO_NOW_STATUS -1:
+    case DO_NOW_STATUS:
       sprintf(string,"Do now");
       break;
     default:
@@ -3371,16 +3394,21 @@ int init_fields(Field *sequence, int num_fields,
            n_observable++;
            f->doable=1;
            f->jd_set = nt->jd_sunrise-SKYFLAT_WAIT_TIME;
-           if(jd>nt->jd_end+SKYFLAT_ST_TIME){
+           printf("MORNING FLAT1\n");
+           if(jd>nt->jd_end){
+           
            f->jd_next=jd;
            f->jd_rise=jd;
            f->time_up=(f->jd_set-jd)*24.0;
            f->time_left=f->time_up;
+           printf("MORNING FLAT2 time_up = %lf\n", time_up);
            }
            else{
-           f->time_up=(f->jd_set-(nt->jd_end+SKYFLAT_ST_TIME))*24.0;
-           f->jd_next=nt->jd_end+SKYFLAT_ST_TIME;
-           f->jd_rise=nt->jd_end+SKYFLAT_ST_TIME;
+           
+           f->time_up=(f->jd_set-nt->jd_end)*24.0;
+           printf("MORNING FLAT3 time_up = %lf\n", time_up);
+           f->jd_next=nt->jd_end;
+           f->jd_rise=nt->jd_end;
            f->time_left=(f->jd_set-jd)*24.0;
            }
 
