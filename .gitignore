@@ -1,7 +1,9 @@
 *.o
+src/scheduler
+src/skycalc
+bin
 
 # OS generated files #
 ######################
 .DS_Store
 .DS_Store?
-src/scheduler
