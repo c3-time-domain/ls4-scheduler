@@ -141,6 +141,12 @@ echo "" >> $STARTOBS_LOG
 if ( $stop_flag ) then
    echo "stopping camera_server" >> $STARTOBS_LOG
    $LS4_ROOT/bin/restart_ccp stop >> $STARTOBS_LOG
+
+   # KWL 20260508 archive ccp.log on stop
+   if ( -f $CCP_LOG && ! -z $CCP_LOG ) then
+       cp $CCP_LOG $LOG_DIR/ccp_`date +%Y%m%d%H%M%S`.log
+       echo "archived ccp.log on stop" >> $STARTOBS_LOG
+   endif
 endif
 
 

@@ -67,7 +67,7 @@ if ( $FAKE_UT_DATE || ( $local == 0 && $current_local_hour >= 8 ) ) then
        set dm = 3
        set dd = 1
      else if ( $dd == 31  ) then
-       if ( $dm == 4 || $dm == 6 || $dm == 9 || $dd == 11 )  then
+       if ( $dm == 4 || $dm == 6 || $dm == 9 || $dm == 11 )  then
          @ dm = $dm + 1
          set dd = 1
        endif

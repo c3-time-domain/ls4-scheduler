@@ -8,7 +8,7 @@
 
 
 // socket connections to ls4 camera controller (ls4_control)
-#define MACHINE_NAME "pco-nuc"
+#define MACHINE_NAME "ls4-workstn"
 #define COMMAND_PORT 6000  
 #define STATUS_PORT 6001  
 
@@ -43,7 +43,7 @@ enum Amp_Direction_Code {BOTH_AMP_DIR,LEFT_AMP_DIR,RIGHT_AMP_DIR};
 /* Timeout after 10 seconds if expecting quick response from
    a camera command */
 
-#define CAMERA_TIMEOUT_SEC 5 
+#define CAMERA_TIMEOUT_SEC 30 
 
 /* LS4 exposure modes  (see "ls4_control/archon-main/archon/ls4/ls4_exp_modes.py")*/
 #define EXP_MODE_SINGLE "single"
@@ -88,6 +88,9 @@ enum Amp_Direction_Code {BOTH_AMP_DIR,LEFT_AMP_DIR,RIGHT_AMP_DIR};
 #define SHUTDOWN_COMMAND "shutdown"
 #define REBOOT_COMMAND "reboot"
 #define RESTART_COMMAND "restart"
+#define FLUSH_COMMAND "flush" /* KWL ADDED */
+#define ERASE_COMMAND "erase" /* KWL ADDED */
 
+double init_cam_readout_time(char *amp_direction);
 
 

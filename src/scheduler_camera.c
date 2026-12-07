@@ -343,7 +343,14 @@ int take_exposure(Field *f, Fits_Header *header, double *actual_expt,
     }
 
     if (strlen(EXPOSE_COMMAND) + strlen(shutter_state) + 9 + strlen(filename) + strlen(exp_mode) < STR_BUF_LEN){
-        sprintf(command,"%s %s %9.3f %s %s",EXPOSE_COMMAND,shutter_state,expt,filename,exp_mode);
+        if (snprintf(command, sizeof(command), "%s %s %9.3f %s %s",
+                     EXPOSE_COMMAND, shutter_state, expt, filename, exp_mode)
+                >= (int)sizeof(command)) {
+            fprintf(stderr,"take_exposure: command buffer overflow building exposure command\n");
+            fflush(stderr);
+            readout_pending = False;
+            return -1;
+        }
     }
     else{
          fprintf(stderr,"take_exposure: command length too long : [%s %s %9.3f %s %s]\n",
@@ -391,8 +398,8 @@ int take_exposure(Field *f, Fits_Header *header, double *actual_expt,
        }
 
        if(verbose1){
-          fprintf(stderr,"take_exposure: success creating do_camera_command_thread, thread_id = %d\n",
-                 thread_id);
+          fprintf(stderr,"take_exposure: success creating do_camera_command_thread, thread_id = %lu\n",
+                 (unsigned long)thread_id);
           fflush(stderr);
        }
 
@@ -449,7 +456,8 @@ int take_exposure(Field *f, Fits_Header *header, double *actual_expt,
          return -1;
        }
        else{
-         sscanf(reply,"%lf",actual_expt);
+         /* LS4 CCP returns a DONE/ERROR token, not a numeric exposure time. */
+         *actual_expt = expt;
        }
 
        readout_pending = False;
@@ -1024,3 +1032,76 @@ int clear_camera()
 }
 
 /*****************************************************/
+/* KWL ADDED 20260601 NEW FUNCTION FOR CALLING ERASE */
+
+int erase_camera()
+{
+    char reply[MAXBUFSIZE];
+    char command_string[STR_BUF_LEN];
+    double timeout = CAMERA_TIMEOUT_SEC;
+
+    if(verbose){
+        fprintf(stderr,"erase_camera: start camera erase procedure (timeout=%7.3f sec)\n",timeout);
+        fflush(stderr);
+    } 
+    snprintf(command_string, sizeof(command_string), "%s", ERASE_COMMAND);
+
+    command_id++;
+    if(do_camera_command(command_string,reply,timeout,command_id,host_name)!=0){
+        if(verbose){
+            fprintf(stderr,"erase_camera: error executing camera erase procedure\n");
+            fflush(stderr);
+        }
+        return(-1);
+    }
+    else {
+        if(verbose){
+            fprintf(stderr, "erase_camera: camera erase procedure done\n");
+            fflush(stderr);
+        }
+        return(0);
+    }
+}
+
+/*****************************************************/
+/* KWL ADDED 20260601 NEW FUNCTION FOR CALLING FLUSH */
+
+int flush_camera(bool fast, int flushcount)
+{
+    char reply[MAXBUFSIZE];
+    char command_string[STR_BUF_LEN];
+    double timeout = CAMERA_TIMEOUT_SEC;
+    
+    char binning_string[8];
+    if(fast)
+        strcpy(binning_string,"True");
+    else
+        strcpy(binning_string,"False");
+
+    if(verbose){
+        fprintf(stderr, "flush_camera: flushing camera with fast=%s flushcount=%d (timeout=%7.3f sec)\n", binning_string, flushcount, timeout);
+        fflush(stderr);
+    }
+
+    sprintf(command_string,"%s %s %d",FLUSH_COMMAND,binning_string,flushcount);
+
+    command_id++;
+    if(do_camera_command(command_string,reply,timeout,command_id,host_name)!=0){
+        if(verbose){
+            fprintf(stderr,"flush_camera: error executing camera flush\n");
+            fflush(stderr);
+        }
+        return(-1);
+    }
+    else {
+        if(verbose){
+            fprintf(stderr,"flush_camera: done executing camera flush\n");
+            fflush(stderr);
+        }
+        return(0);
+    } 
+
+}
+
+/*****************************************************/
+

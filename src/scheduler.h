@@ -31,7 +31,12 @@
 #
 #define USE_TELESCOPE_OFFSETS 0 /* change to 1 to use telescope_offsets file for offset */
 
+//PSC
+#define DEBUG 1
+
+#ifndef DEBUG
 #define DEBUG 0
+#endif
 /*#define POINTING_TEST*/ /* define to break up all exposures longer than LONG_EXPOSURE,
                          both west and east of the meridian */
 
@@ -41,8 +46,11 @@
 #define DEG_TO_RAD (3.14159/180.0)
 #define SIDEREAL_DAY_IN_HOURS 23.93446972
 
-#define SKYFLAT_WAIT_TIME (0.5/24) /* wait half hour after sunset or stop
+#define SKYFLAT_WAIT_TIME (0.28/24) /* wait 0.3 hour after sunset or stop
                                       half hour before sunset for skyflats */
+                                      
+#define SKYFLAT_ST_TIME (0.5/24) /* skyflat sequence */
+                        
 
 #define DARK_WAIT_TIME (0.0/24) /* wait half hour after sunset or stop
                                       half hour before sunset for skyflats */
@@ -76,9 +84,9 @@
 #define MAX_DEC 30.0 /* no decs higher than this */
 #define MIN_FOCUS 24.0 /* no focus setting (mm) less than this */
 #define MAX_FOCUS 30.0/* no focus setting (mm) more than this */
-#define MIN_FOCUS_INCREMENT 0.025 /* no focus increment (mm) less than this */
-#define MAX_FOCUS_INCREMENT 0.10 /* no focus increment (mm) less than this */
-#define MAX_FOCUS_CHANGE 0.3 /* maximum change from expected default mm */
+#define MIN_FOCUS_INCREMENT 0.01 /* no focus increment (mm) less than this */
+#define MAX_FOCUS_INCREMENT 0.1 /* no focus increment (mm) less than this */
+#define MAX_FOCUS_CHANGE 2.0 /* maximum change from expected default mm */
 #define MIN_MOON_SEPARATION 15.0 /* minimum pointing separation (deg) from moon */
 #define MAX_BAD_READOUTS 3 /* quit trying exposure after this many bad readouts */
 #ifdef POINTING_TEST
@@ -125,19 +133,19 @@
 #define DO_NOW_STATUS 2
 
 /* nominal focus start, increment, and default setting (mm) */
-#define NOMINAL_FOCUS_START 25.30
-#define NOMINAL_FOCUS_INCREMENT 0.05
-#define NOMINAL_FOCUS_DEFAULT 25.30
+#define NOMINAL_FOCUS_START 27.95
+#define NOMINAL_FOCUS_INCREMENT 0.02
+#define NOMINAL_FOCUS_DEFAULT 27.95
 
 #define NUM_FOCUS_ITERATIONS 2 /* number of times to send focus command on each change
                                   of focus */
-#define MAX_FOCUS_DEVIATION 0.05 /* maximum difference between set focus and returned
+#define MAX_FOCUS_DEVIATION 0.1 /* maximum difference between set focus and returned
                                     focus */
 
 // selection codes set by get_next_field()
 enum Selection_Code {NOT_SELECTED,FIRST_DO_NOW_FLAT, FIRST_DO_NOW_DARK, FIRST_DO_NOW, FIRST_READY_PAIR, FIRST_LATE_PAIR,
       FIRST_NOT_READY_LATE_PAIR, FIRST_NOT_READY_NOT_LATE_PAIR, LEAST_TIME_LATE_MUST_DO,
-      LEAST_TIME_READY_MUST_DO, LEAST_TIME_READY, MOST_TIME_READY_LATE};
+      LEAST_TIME_READY_MUST_DO, LEAST_TIME_READY, MOST_TIME_READY_LATE, SEQUENTIAL};
 
 // define accepted filter names and enumerate an index for each filter name
 #define FILTER_NAME (const char*[]) { "rgzz", "none", "fake", "clear", NULL }
@@ -462,6 +470,8 @@ int imprint_fits_header(Fits_Header *header);
 double wait_exp_done(double expt, bool skip_status_check);
 int init_camera();
 int clear_camera();
+int erase_camera(); /* KWL ADDED */
+int flush_camera(bool fast, int flushcount); /* KWL ADDED */
 int update_camera_status(Camera_Status *cam_status);
 void *do_camera_command_thread(void *args);
 int do_status_command(char *command, char *reply, int timeout_sec,int id, char *host);

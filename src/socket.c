@@ -33,8 +33,8 @@ int send_command(char *command, char *reply, char *machine, int port, int timeou
   for(i=0;i<MAXBUFSIZE;i++)reply[i]=0;
 
   if(verbose1){
-     fprintf(stderr,"send_command[%d]: %12.6f command : [%s] of len %ld at [%ld]\n\n",
-               port,get_ut(),command,strlen(command),command);
+     fprintf(stderr,"send_command[%d]: %12.6f command : [%s] of len %zu at [%p]\n\n",
+               port,get_ut(),command,strlen(command),(void *)command);
      fflush(stderr);
   }
      
@@ -63,8 +63,8 @@ int send_command(char *command, char *reply, char *machine, int port, int timeou
 
 
   if(verbose1){
-            fprintf(stderr,"send_command [%d]: %12.6f writing command : [%s] at [%ld]\n\n",
-		port,get_ut(),command,command);
+            fprintf(stderr,"send_command [%d]: %12.6f writing command : [%s] at [%p]\n\n",
+		port,get_ut(),command,(void *)command);
             fflush(stderr);
   }
 
@@ -157,77 +157,92 @@ void init_socket_status(int s,socket_status *s_status)
 }
 
 /************************************************************/
-int read_data(int s,        /* connected socket */
-	      char *buf,    /* pointer to the buffer */
-	      int n,          /* number of characters (bytes) we want */
-	      int timeout_sec /* timeout for receiving data */
-	     )
-{ 
-    int bcount, /* counts bytes read */
-    br; /* bytes read this pass */
-    struct timeval tv;
-    long int t,t_start,t_end;
 
-    char *buf_ptr;
+#include <errno.h>
+#include <sys/select.h>
 
-    buf_ptr = buf;
+int read_data(int s, char *buf, int n, int timeout_sec)
+{
+    int bcount = 0, br;
+    char *buf_ptr = buf;
+    struct timeval t_start, t_now, tv;
+    fd_set readfds;
+    long elapsed;
+
     if (timeout_sec <= 0) {
-	fprintf(stderr,"timeout [%d] <= 0\n",timeout_sec);fflush(stderr);
- 	return(-1);
+        fprintf(stderr,"timeout [%d] <= 0\n",timeout_sec); fflush(stderr);
+        return(-1);
     }
 
-    if(verbose1){
+    if (verbose1) {
         fprintf(stderr,"read_data: reading up to %d bytes with timeout %d sec\n",n,timeout_sec);
         fflush(stderr);
     }
 
-    bcount= 0;
-    br= 0;
-    gettimeofday(&tv,NULL);
-    t_start = tv.tv_sec;
-    t = t_start;
-    t_end = t_start + timeout_sec;
-    while (bcount < n && t < t_end) { /* loop until full buffer */
- 	  if ((br= read(s,buf_ptr,n-bcount)) > 0) {
- 	    bcount += br; /* increment byte counter */
-	    //if(verbose1){
-	    //  fprintf(stderr,"read_data: %d/%d bytes read\n",bcount,n);
-	    //  fflush(stderr);
-	    //}
- 	    buf_ptr += br; /* move buffer ptr for next read */
-	    gettimeofday(&tv,NULL);
-	    t = tv.tv_sec;
- 	  } //if
+    gettimeofday(&t_start, NULL);
 
-      // exit on read error
- 	  if (br < 0){ /* signal an error to the caller */
-	    fprintf(stderr,"read_data: ERROR read error\n");fflush(stderr);
-	    if(verbose1){
-	      fprintf(stderr,"read_data: only %d/%d bytes read\n",bcount,n);
-	      fflush(stderr);
-	    }
-	    perror("read_data: ERROR read error");
- 	    return(-1);
-	  } 
+    while (bcount < n) {
+        /* compute remaining time */
+        gettimeofday(&t_now, NULL);
+        elapsed = t_now.tv_sec - t_start.tv_sec;
+        if (elapsed >= timeout_sec) {
+            fprintf(stderr,"read_data: ERROR timeout reading %d bytes, only %d read\n",n,bcount);
+            fflush(stderr);
+            return(-1);
+        }
+        tv.tv_sec  = timeout_sec - elapsed;
+        tv.tv_usec = 0;
 
-      // reads is complete when *buf_ptr=0 (end of string) or br = (no more bytes to read)
-      else if (*buf_ptr==0 || br == 0){
-	    if(verbose1){
-	       fprintf(stderr,"read_data: done reading socket with %d/%d bytes read\n",bcount,n);
-	       fprintf(stderr,"read_data: buffer is [%s]\n",buf);
-	       fflush(stderr);
-	    }
-        return(bcount);
-      } 
-    }
+        FD_ZERO(&readfds);
+        FD_SET(s, &readfds);
 
-    if (t >= t_end ){
-        fprintf(stderr,"read_data: ERROR timeout reading %d btyes, only %d read\n",n,bcount);fflush(stderr);
-        return (-1);
+        int sel = select(s + 1, &readfds, NULL, NULL, &tv);
+        if (sel < 0) {
+            if (errno == EINTR) continue;
+            fprintf(stderr,"read_data: ERROR select error\n"); fflush(stderr);
+            perror("read_data: select");
+            return(-1);
+        }
+        if (sel == 0) {
+            fprintf(stderr,"read_data: ERROR timeout reading %d bytes, only %d read\n",n,bcount);
+            fflush(stderr);
+            return(-1);
+        }
+
+        br = read(s, buf_ptr, n - bcount);
+        if (br > 0) {
+            bcount += br;
+            buf_ptr += br;
+            /* original code treats embedded NUL or zero-byte read as end-of-message */
+            if (br == 0 || *(buf_ptr - 1) == 0 || (bcount > 0 && buf[bcount-1] == 0)) {
+                if (verbose1) {
+                    fprintf(stderr,"read_data: done reading socket with %d/%d bytes read\n",bcount,n);
+                    fprintf(stderr,"read_data: buffer is [%s]\n",buf);
+                    fflush(stderr);
+                }
+                return(bcount);
+            }
+        } else if (br == 0) {
+            /* peer closed connection */
+            if (verbose1) {
+                fprintf(stderr,"read_data: peer closed, %d/%d bytes read\n",bcount,n);
+                fflush(stderr);
+            }
+            return(bcount);
+        } else {
+            /* br < 0 */
+            if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+                /* spurious wakeup, loop and select again */
+                continue;
+            }
+            fprintf(stderr,"read_data: ERROR read error\n"); fflush(stderr);
+            perror("read_data: ERROR read error");
+            return(-1);
+        }
     }
 
     return(bcount);
- }
+}
 
 /************************************************************/
 int write_data(int s,         /* connected socket */
@@ -262,6 +277,12 @@ int call_socket(char *hostname, u_short portnum, int read_timeout_sec)
      struct sockaddr_in sa;
      struct hostent *hp;
      int s;
+     int flags;
+     int connect_result;
+     int so_error;
+     socklen_t so_error_len;
+     fd_set write_set;
+     struct timeval connect_timeout;
 
      if ((hp= gethostbyname(hostname)) == NULL) { /* do we know the host's */
  	errno= ECONNREFUSED; /* address? */
@@ -280,10 +301,54 @@ int call_socket(char *hostname, u_short portnum, int read_timeout_sec)
      tv.tv_usec = 0;
      setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof tv);
 
- 	
-     if (connect(s,(const  struct sockaddr* )&sa,sizeof sa) < 0) { /* connect */
- 	close(s);
- 	return(-1);
+     flags = fcntl(s, F_GETFL, 0);
+     if (flags < 0) {
+        close(s);
+        return(-1);
+     }
+
+     if (fcntl(s, F_SETFL, flags | O_NONBLOCK) < 0) {
+        close(s);
+        return(-1);
+     }
+
+     connect_result = connect(s,(const struct sockaddr* )&sa,sizeof sa);
+     if (connect_result < 0) {
+        if (errno != EINPROGRESS) {
+           close(s);
+           return(-1);
+        }
+
+        FD_ZERO(&write_set);
+        FD_SET(s, &write_set);
+        connect_timeout.tv_sec = read_timeout_sec;
+        connect_timeout.tv_usec = 0;
+
+        connect_result = select(s + 1, NULL, &write_set, NULL, &connect_timeout);
+        if (connect_result <= 0) {
+           if (connect_result == 0) {
+              errno = ETIMEDOUT;
+           }
+           close(s);
+           return(-1);
+        }
+
+        so_error = 0;
+        so_error_len = sizeof(so_error);
+        if (getsockopt(s, SOL_SOCKET, SO_ERROR, &so_error, &so_error_len) < 0) {
+           close(s);
+           return(-1);
+        }
+        if (so_error != 0) {
+           errno = so_error;
+           close(s);
+           return(-1);
+        }
+     }
+
+     if (fcntl(s, F_SETFL, flags) < 0) {
+        close(s);
+        return(-1);
      }
      
      return(s);
@@ -344,4 +409,3 @@ int establish(u_short portnum)
     
     return(s);
  }
-
