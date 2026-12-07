@@ -21,6 +21,10 @@ status and making nightly observatopms summaries.
 
 Installation (run from the top level of the ls4-scheduler checkout):
 
+(On ls4-workstn, all of this is except for the "Log in and execute" step
+(the last one) is already done, so you don't have to do it.  However, if
+you update the source code in src, you will need to redo the make step.)
+
   * Make sure all binaries are built:
       * cd src
       * make
@@ -32,14 +36,16 @@ Installation (run from the top level of the ls4-scheduler checkout):
 
   * Copy  ./observer_conf/observer_tcshrc to ~observer/.tcshrc
 
-  * Edit observer_conf/observer_setup.csh and set "LS4_SRC" to the directory
-    where this repository (and other LS4 repositories) are located.
+  * Pick a directory (which can be ~observer).  In that directory, make
+    a symbolic link named "scheduler" that points to the directory where
+    this repository (and other LS4 repositories) are checked out.
+
+  * Edit observer_conf/observer_setup.csh and set "LS4_SRC" to the
+    directory you picked in the previous step, and where you made the
+    symbolic link named "scheduler".
 
   * Copy observer_conf/observer_setup.csh to  ~observer.
 
   * Log in as observer, cd to ~observer, and execute "observer_setup.csh"
 
-
-THis is a modification of the scheduler for LSQ (lsq-scheduler)
-
-
+This is a modification of the scheduler for LSQ (lsq-scheduler)
