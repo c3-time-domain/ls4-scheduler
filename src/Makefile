@@ -7,6 +7,8 @@ OBJECTS = scheduler.o scheduler_telescope.o scheduler_camera.o socket.o \
          sky_utils.o ecliptic.o scheduler_fits.o scheduler_corrections.o \
 	 scheduler_signals.o  scheduler_status.o
 
+.PHONY: all clean install
+
 .c.o: 
 	$(CC) $(COPTS) -c $<
 
@@ -25,9 +27,5 @@ clean:
 	rm -f $(PROGRAMS) *.o 
 
 install:
-	cp $(PROGRAMS) ../bin
-
-
-
-
-
+	mkdir -p ../bin
+	cp $(PROGRAMS) ../bin/

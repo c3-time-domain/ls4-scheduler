@@ -1,6 +1,10 @@
 ls4-scheduler
 D Rabinowitz 2025 Jul 16
 
+Updated by a lot of people.
+
+Latest rknop 2026-12-07
+
 This is repository containts the source for "scheduler", a
 program to read a nightly pre-planned sequence of observations
 (a script) for the LS4 survey efficiently execute them. Based on
@@ -15,20 +19,33 @@ Also included in the repository are scripts for starting/stopping
 or  pausing/resuming the scheduler and for checking the telescope
 status and making nightly observatopms summaries.
 
-Installation:
+Installation (run from the top level of the ls4-scheduler checkout):
 
-  Create a "observer" user to run the LS4 observing progam.
+(On ls4-workstn, all of this is except for the "Log in and execute" step
+(the last one) is already done, so you don't have to do it.  However, if
+you update the source code in src, you will need to redo the make step.)
 
-  Copy  ./observer_conf/observer_tcshrc to /home/observer/.tcshrc
+  * Make sure all binaries are built:
+      * cd src
+      * make
+      * make install
+      * make clean
 
-  Edit observer_conf/observer_setup.csh and set "LS4_SRC" to the directory
-  where this repository (and other LS4 repositories) are located.
+  * Create a "observer" user to run the LS4 observing progam.  IMPORTANT:
+    make sure this user has tcsh as their shell!
 
-  Copy observer_conf/observer_setup.csh to  /home/observer.
+  * Copy  ./observer_conf/observer_tcshrc to ~observer/.tcshrc
 
-  Log in as observer, change to "/home/observer" and execute "observer_setup.csh"
+  * Pick a directory (which can be ~observer).  In that directory, make
+    a symbolic link named "scheduler" that points to the directory where
+    this repository (and other LS4 repositories) are checked out.
 
+  * Edit observer_conf/observer_setup.csh and set "LS4_SRC" to the
+    directory you picked in the previous step, and where you made the
+    symbolic link named "scheduler".
 
-THis is a modification of the scheduler for LSQ (lsq-scheduler)
+  * Copy observer_conf/observer_setup.csh to  ~observer.
 
+  * Log in as observer, cd to ~observer, and execute "observer_setup.csh"
 
+This is a modification of the scheduler for LSQ (lsq-scheduler)
