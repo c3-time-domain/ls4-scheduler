@@ -49,7 +49,8 @@ if __name__ == "__main__":
         elif now.astimezone().hour >= 8:
             t = now.astimezone().replace( hour=20 ).astimezone( datetime.timezone.utc )
         else:
-            t = ( now + datetime.timedelta( days=-1 ) ).astimezone().replace( hour=20 ).astimezone( datetime.timezone.utc )
+            t = ( now + datetime.timedelta( days=-1 ) ).astimezone()
+            t = t.replace( hour=20 ).astimezone( datetime.timezone.utc )
 
     print( f"{t.year:04d}{t.month:02d}{t.day:02d}" )
 
