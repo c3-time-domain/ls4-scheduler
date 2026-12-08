@@ -19,11 +19,10 @@ if __name__ == "__main__":
                                       description='print date appropriate for directory names and log files',
                                       formatter_class=argparse.ArgumentDefaultsHelpFormatter )
     parser.add_argument( "local", type=str, default=None, nargs='?',
-                         help=( "If there is a positional argument 'local' that evaluates to True, print the current "
-                                "local date if it is after 8 AM local time, print return yesterday's local date.  "
-                                "Without this argument, return the UT date of the previous night (8PM local) if it is "
-                                "before 8AM local time, otherwise return the UT date of the upcoming night "
-                                "(8PM local)." ) )
+                         help=( "If there is a positional argument that evaluates to True, print the current "
+                                "local date if it is after 9AM local time, otherwise print return yesterday's "
+                                "local date.  Without this argument, return the current UT date if local time "
+                                "is before 9AM, otherwise return the UT date at 9AM on the next day." ) )
     parser.add_argument( "--fake-ut-date", action='store_true', default=bool(os.getenv('FAKE_UT_DATE', False)),
                          help=( "If True, use current local date for localdate and tomorrow's date for UT date." ) )
     parser.add_argument( "--local-time", default=None,
@@ -35,22 +34,25 @@ if __name__ == "__main__":
 
     now = get_now( args.ut_time, args.local_time )
 
-    if args.local:
-        if args.fake_ut_date:
-            t = now.astimezone()
-        elif now.astimezone().hour >= 8:
+    if args.fake_ut_date:
+        if args.local:
             t = now.astimezone()
         else:
-            t = ( now + datetime.timedelta( days=-1 ) ).astimezone()
+            t = now.astimezone() + datetime.timedelta( days=1 )
 
     else:
-        if args.fake_ut_date:
-            t = now.astimezone() + datetime.timedelta( days=1 )
-        elif now.astimezone().hour >= 8:
-            t = now.astimezone().replace( hour=20 ).astimezone( datetime.timezone.utc )
+        if args.local:
+            if now.astimezone().hour >= 9:
+                t = now.astimezone()
+            else:
+                t = ( now + datetime.timedelta( days=-1 ) ).astimezone()
+
         else:
-            t = ( now + datetime.timedelta( days=-1 ) ).astimezone()
-            t = t.replace( hour=20 ).astimezone( datetime.timezone.utc )
+            if now.astimezone().hour >= 9:
+                t = now + datetime.timedelta( days=1 )
+                t = t.astimezone().replace( hour=9 ).astimezone( datetime.timezone.utc )
+            else:
+                t = now
 
     print( f"{t.year:04d}{t.month:02d}{t.day:02d}" )
 

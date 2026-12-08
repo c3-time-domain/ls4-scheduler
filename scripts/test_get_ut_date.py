@@ -25,18 +25,19 @@ assert now == datetime.datetime( 2026, 12, 8, 18, 0, 0 ).astimezone().astimezone
 assert now != datetime.datetime( 2026, 12, 8, 18, 0, 0, tzinfo=datetime.timezone.utc )
 assert now.tzinfo == datetime.timezone.utc
 
+# NOTE : these test assume they're running on a machine with -8 ≤ time zone < 0 !!!!
 argses = [
-    { 'args': '--local-time 2026-12-07T17:00',
+    { 'args': '--local-time 2026-12-07T15:00',
       'expected': '20261208'
      },
-    { 'args': '--local-time 2026-12-07T17:00 local',
+    { 'args': '--local-time 2026-12-07T15:00 local',
       'expected': '20261207'
      },
-    { 'args': '--fake-ut-date --local-time 2026-12-07T17:00',
-      'expected': '20261207'
-     },
-    { 'args': '--fake-ut-date --local-time 2026-12-07T17:00 local',
+    { 'args': '--fake-ut-date --local-time 2026-12-07T15:00',
       'expected': '20261208'
+     },
+    { 'args': '--fake-ut-date --local-time 2026-12-07T15:00 local',
+      'expected': '20261207'
      },
 
     { 'args': '--local-time 2026-12-07T23:59',
@@ -46,10 +47,10 @@ argses = [
       'expected': '20261207'
      },
     { 'args': '--fake-ut-date --local-time 2026-12-07T23:59',
-      'expected': '20261207'
+      'expected': '20261208'
      },
     { 'args': '--fake-ut-date --local-time 2026-12-07T23:59 local',
-      'expected': '20261209'
+      'expected': '20261207'
      },
 
     { 'args': '--local-time 2026-12-08T00:01',
@@ -59,46 +60,50 @@ argses = [
       'expected': '20261207'
      },
     { 'args': '--fake-ut-date --local-time 2026-12-08T00:01',
-      'expected': '20261208'
+      'expected': '20261209'
      },
     { 'args': '--fake-ut-date --local-time 2026-12-08T00:01 local',
-      'expected': '20261209'
+      'expected': '20261208'
      },
 
-    { 'args': '--local-time 2026-12-08T07:59',
-      'expected': '20261209'
+    { 'args': '--local-time 2026-12-08T08:59',
+      'expected': '20261208'
      },
-    { 'args': '--local-time 2026-12-08T07:59 local',
+    { 'args': '--local-time 2026-12-08T08:59 local',
       'expected': '20261207'
      },
-    { 'args': '--fake-ut-date --local-time 2026-12-08T07:59',
-      'expected': '20261208'
+    { 'args': '--fake-ut-date --local-time 2026-12-08T08:59',
+      'expected': '20261209'
      },
-    { 'args': '--fake-ut-date --local-time 2026-12-08T07:59 local',
+    { 'args': '--fake-ut-date --local-time 2026-12-08T08:59 local',
       'expected': '20261208'
      },
 
-    { 'args': '--local-time 2026-12-08T08:01',
+    { 'args': '--local-time 2026-12-08T09:01',
       'expected': '20261209'
      },
-    { 'args': '--local-time 2026-12-08T08:01 local',
+    { 'args': '--local-time 2026-12-08T09:01 local',
       'expected': '20261208'
      },
-    { 'args': '--fake-ut-date --local-time 2026-12-08T08:01',
-      'expected': '20261208'
-     },
-    { 'args': '--fake-ut-date --local-time 2026-12-08T08:01 local',
+    { 'args': '--fake-ut-date --local-time 2026-12-08T09:01',
       'expected': '20261209'
+     },
+    { 'args': '--fake-ut-date --local-time 2026-12-08T09:01 local',
+      'expected': '20261208'
      }
 ]
 
 fail = False
 for argmess in argses:
     res = subprocess.run( f"./get_ut_date {argmess['args']}", shell=True, text=True, capture_output=True )
-    if res.stdout != f"{argmess['expected']}\n":
+    if len(res.stderr) != 0:
+        sys.stderr.write( f"ERROR: with argmess={argmess}, got error output: {res.stderr}\n" )
+        fail = True
+    elif res.stdout != f"{argmess['expected']}\n":
         sys.stderr.write( f"ERROR: with argmess={argmess}, got output {res.stdout}\n" )
         fail = True
 
-assert not fail
-
-    
+if fail:
+    sys.stderr.write( "TEST FAILED\n" )
+else:
+    sys.stderr.write( "Test passed\n" )
